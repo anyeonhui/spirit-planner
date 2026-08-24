@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘의 스피릿 플래너</title>
+<style>
+  :root {
+    --blue: #4a6fa5;    --blue-bg: #e6eef8;
+    --green: #3d8b5f;   --green-bg: #e6f3ec;
+    --coral: #e07a5f;   --coral-bg: #fbebe6;
+    --gold: #c9a227;    --gold-bg: #faf3dc;
+    --purple: #8e5fa5;  --purple-bg: #f1e6f5;
+    --ink: #2d2d2d;
+    --muted: #8a8f98;
+    --line: #dfe4ea;
+    --page: #f4f7fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Noto Sans KR", "Malgun Gothic", sans-serif;
+    background: var(--page);
+    color: var(--ink);
+    padding: 20px 14px 60px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+
+  .header {
+    background: #fff;
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--blue);
+    margin: 0;
+  }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .id-fields { display: flex; gap: 8px; flex-wrap: wrap; }
+  .id-fields input {
+    border: none;
+    border-bottom: 1.5px solid var(--line);
+    text-align: center;
+    font-size: 13px;
+    padding: 4px 2px;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .id-fields input:focus { outline: none; border-color: var(--blue); }
+  #f-name { width: 64px; }
+
+  .record-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  #f-date {
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: var(--ink);
+    background: #fff;
+  }
+  #f-date:focus { outline: none; border-color: var(--blue); }
+  .date-display { font-size: 12.5px; color: var(--muted); flex: 1; }
+  #list-btn {
+    border: 1.5px solid var(--blue);
+    background: var(--blue-bg);
+    color: var(--blue);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .overlay-panel {
+    background: #fff;
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 18px 20px;
+  }
+  .overlay-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .overlay-header h2 { font-size: 16px; margin: 0; color: var(--blue); }
+  #close-overlay {
+    border: 1.5px solid var(--line);
+    background: #fff;
+    border-radius: 16px;
+    padding: 4px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .record-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .record-row:last-child { border-bottom: none; }
+  .record-date { font-weight: 800; font-size: 13.5px; flex: 1; min-width: 140px; }
+  .record-meta { font-size: 12px; color: var(--muted); }
+  .record-actions { display: flex; gap: 6px; }
+  .record-actions button {
+    border-radius: 14px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+  }
+  .record-actions .del { color: var(--coral); border-color: var(--coral); }
+
+  .gauge-wrap { margin-top: 14px; }
+  .gauge-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  #gauge-msg { font-weight: 700; color: var(--gold); }
+  .gauge-track {
+    height: 10px;
+    background: #eef1f5;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .gauge-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--coral), var(--gold));
+    border-radius: 6px;
+    transition: width 0.4s ease;
+  }
+
+  .section {
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
+  .badge {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    flex-shrink: 0;
+  }
+  .b1 { background: var(--coral); }
+  .b2 { background: var(--blue); }
+  .b3 { background: var(--gold); }
+  .b4 { background: var(--green); }
+  .b5 { background: var(--purple); }
+
+  label.mini { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+
+  input[type=text], textarea {
+    width: 100%;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--ink);
+    resize: vertical;
+  }
+  input[type=text]:focus, textarea:focus {
+    outline: none;
+    border-color: var(--blue);
+  }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 12px; }
+  .chip {
+    border: 1.5px solid var(--line);
+    background: #fafbfc;
+    border-radius: 20px;
+    padding: 5px 13px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--ink);
+    user-select: none;
+    transition: all 0.15s;
+  }
+  .chip.on {
+    border-color: var(--coral);
+    background: var(--coral-bg);
+    color: var(--coral);
+    font-weight: 700;
+  }
+
+  .two-col { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .two-col > div { flex: 1; min-width: 200px; }
+
+  .five-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .five-row:last-of-type { border-bottom: none; }
+  .five-tag {
+    display: flex; align-items: center; gap: 6px;
+    width: 62px; flex-shrink: 0;
+    font-weight: 800;
+    font-size: 13.5px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .five-row input[type=text] { flex: 1; font-size: 13px; padding: 6px 9px; }
+  .stars { display: flex; gap: 2px; flex-shrink: 0; }
+  .star {
+    font-size: 19px;
+    cursor: pointer;
+    color: #d8dde5;
+    line-height: 1;
+    user-select: none;
+  }
+  .star.on { color: var(--gold); }
+  .foot-note { font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+
+  .draw-row { display: flex; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .draw-box { flex: 1; min-width: 240px; }
+  canvas {
+    width: 100%;
+    height: 130px;
+    border: 1.5px dashed var(--coral);
+    border-radius: 8px;
+    background: #fffaf8;
+    touch-action: none;
+    display: block;
+  }
+  .draw-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .draw-tools button {
+    border: 1.5px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .draw-tools button:active { transform: scale(0.97); }
+
+  .balance-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+  }
+  .balance-item { display: flex; flex-direction: column; gap: 6px; }
+  .balance-name { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13.5px; }
+  .scale { display: flex; gap: 5px; }
+  .num-btn {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    background: #fff;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .num-btn.on {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+    font-weight: 800;
+  }
+
+  .thanks-item { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .thanks-num {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--purple);
+    color: #fff;
+    font-size: 11px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+  }
+  .thanks-item input { font-size: 13px; padding: 6px 9px; }
+
+  .mood-row { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  .mood-label { font-size: 13px; color: var(--muted); }
+  .mood-btn {
+    border: 1.5px solid var(--line);
+    background: #fff;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .mood-btn.on {
+    border-color: var(--blue);
+    background: var(--blue-bg);
+    color: var(--blue);
+    font-weight: 700;
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 6px;
+  }
+  .actions button {
+    border-radius: 22px;
+    padding: 10px 22px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+  }
+  #print-btn { background: var(--blue); color: #fff; }
+  #reset-btn { background: #fff; color: var(--muted); border: 1.5px solid var(--line); }
+
+  @media print {
+    body { background: #fff; padding: 0; }
+    .actions, .gauge-wrap { display: none; }
+    .section, .header { box-shadow: none; border: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>오늘의 스피릿 플래너</h1>
+        <div class="sub">하루를 말씀과 함께 채워가요</div>
+      </div>
+      <div class="id-fields">
+        <input id="f-name" type="text" placeholder="이름" maxlength="6">
+      </div>
+    </div>
+    <div class="record-bar">
+      <input type="date" id="f-date">
+      <span class="date-display" id="f-date-display"></span>
+      <button type="button" id="list-btn">🗂 기록 목록</button>
+    </div>
+    <div class="gauge-wrap">
+      <div class="gauge-label"><span>오늘의 정성 게이지</span><span id="gauge-msg">시작해볼까요?</span></div>
+      <div class="gauge-track"><div class="gauge-fill" id="gauge-fill"></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="badge b1">1</span>QT 말씀 묵상</div>
+    <label class="mini">오늘의 본문 (책 이름 / 장 / 절)</label>
+    <input type="text" id="qt-ref" class="track" placeholder="예) 시편 23편 1절">
+    <div class="chip-row" id="word-chips">
+      <span class="chip" data-w="사랑">사랑</span>
+      <span class="chip" data-w="용기">용기</span>
+      <span class="chip" data-w="순종">순종</span>
+      <span class="chip" data-w="감사">감사</span>
+      <span class="chip" data-w="믿음">믿음</span>
+      <span class="chip" data-w="인내">인내</span>
+      <span class="chip" data-w="나눔">나눔</span>
+    </div>
+    <div class="two-col">
+      <div>
+        <label class="mini">이 말씀이 나에게 하는 말은?</label>
+        <textarea class="track" rows="2"></textarea>
+      </div>
+      <div>
+        <label class="mini">오늘 실천해볼 한 가지는?</label>
+        <textarea class="track" rows="2"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="badge b2">2</span>오늘의 다섯 가지 기준 세우기</div>
+    <div id="five-list"></div>
+    <div class="foot-note">오늘 하루를 마치며 얼마나 지켰는지 별을 눌러 채워보세요.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="badge b3">3</span>오늘 버려야 할 것</div>
+    <div class="draw-row">
+      <div class="draw-box" style="flex: 1.1;">
+        <label class="mini">오늘 마음이나 습관에서 버리고 싶은 것</label>
+        <textarea class="track" rows="4"></textarea>
+      </div>
+      <div class="draw-box">
+        <label class="mini">그림이나 상징으로 표현해보세요</label>
+        <canvas id="draw-canvas"></canvas>
+        <div class="draw-tools">
+          <span class="foot-note" style="margin:0;">손가락이나 마우스로 그려요</span>
+          <button type="button" id="clear-canvas">지우기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="badge b4">4</span>스피릿 균형 점검표</div>
+    <div class="balance-grid" id="balance-grid"></div>
+    <div class="foot-note">해당하는 숫자를 눌러보세요 (1: 부족해요 ~ 5: 아주 잘했어요)</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="badge b5">5</span>오늘의 감사 리스트</div>
+    <div id="thanks-list"></div>
+    <div class="mood-row">
+      <span class="mood-label">오늘 하루 내 마음 날씨는?</span>
+      <button type="button" class="mood-btn" data-m="맑음">맑음</button>
+      <button type="button" class="mood-btn" data-m="흐림">흐림</button>
+      <button type="button" class="mood-btn" data-m="비">비</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="print-btn" type="button">인쇄 / PDF로 저장</button>
+    <button id="reset-btn" type="button">다시 작성하기</button>
+  </div>
+
+</div>
+
+<div class="overlay" id="record-overlay">
+  <div class="overlay-panel">
+    <div class="overlay-header">
+      <h2>나의 기록 목록</h2>
+      <button type="button" id="close-overlay">닫기</button>
+    </div>
+    <div id="record-list"></div>
+  </div>
+</div>
+
+<script>
+var FIVE = [
+  { key: "신앙", color: "var(--blue)" },
+  { key: "성품", color: "var(--green)" },
+  { key: "체력", color: "var(--coral)" },
+  { key: "실력", color: "var(--gold)" },
+  { key: "역할", color: "var(--purple)" }
+];
+
+var fiveList = document.getElementById("five-list");
+FIVE.forEach(function (item, idx) {
+  var row = document.createElement("div");
+  row.className = "five-row";
+  row.innerHTML =
+    '<div class="five-tag"><span class="dot" style="background:' + item.color + '"></span>' + item.key + '</div>' +
+    '<input type="text" class="track" placeholder="오늘의 다짐 한 줄">' +
+    '<div class="stars" data-idx="' + idx + '">' +
+      [1,2,3,4,5].map(function (n) { return '<span class="star" data-v="' + n + '">\u2606</span>'; }).join('') +
+    '</div>';
+  fiveList.appendChild(row);
+});
+
+document.querySelectorAll(".stars").forEach(function (starGroup) {
+  var stars = starGroup.querySelectorAll(".star");
+  stars.forEach(function (star) {
+    star.addEventListener("click", function () {
+      var v = parseInt(star.getAttribute("data-v"), 10);
+      var current = starGroup.getAttribute("data-value");
+      current = current ? parseInt(current, 10) : 0;
+      var newVal = (current === v) ? 0 : v;
+      starGroup.setAttribute("data-value", newVal);
+      stars.forEach(function (s) {
+        var sv = parseInt(s.getAttribute("data-v"), 10);
+        if (sv <= newVal) { s.classList.add("on"); s.textContent = "\u2605"; }
+        else { s.classList.remove("on"); s.textContent = "\u2606"; }
+      });
+      updateGauge();
+    });
+  });
+});
+
+var balanceGrid = document.getElementById("balance-grid");
+FIVE.forEach(function (item, idx) {
+  var box = document.createElement("div");
+  box.className = "balance-item";
+  box.innerHTML =
+    '<div class="balance-name"><span class="dot" style="background:' + item.color + '"></span>' + item.key + '</div>' +
+    '<div class="scale" data-idx="' + idx + '">' +
+      [1,2,3,4,5].map(function (n) { return '<button type="button" class="num-btn" data-v="' + n + '">' + n + '</button>'; }).join('') +
+    '</div>';
+  balanceGrid.appendChild(box);
+});
+
+document.querySelectorAll(".scale").forEach(function (scaleGroup) {
+  var btns = scaleGroup.querySelectorAll(".num-btn");
+  btns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var v = btn.getAttribute("data-v");
+      var current = scaleGroup.getAttribute("data-value");
+      var newVal = (current === v) ? "" : v;
+      scaleGroup.setAttribute("data-value", newVal);
+      btns.forEach(function (b) {
+        b.classList.toggle("on", b.getAttribute("data-v") === newVal);
+      });
+      updateGauge();
+    });
+  });
+});
+
+var thanksList = document.getElementById("thanks-list");
+for (var i = 1; i <= 4; i++) {
+  var row = document.createElement("div");
+  row.className = "thanks-item";
+  row.innerHTML = '<span class="thanks-num">' + i + '</span><input type="text" class="track" placeholder="감사한 일을 적어보세요">';
+  thanksList.appendChild(row);
+}
+
+document.querySelectorAll(".chip").forEach(function (chip) {
+  chip.addEventListener("click", function () {
+    chip.classList.toggle("on");
+    updateGauge();
+  });
+});
+
+document.querySelectorAll(".mood-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".mood-btn").forEach(function (b) { b.classList.remove("on"); });
+    btn.classList.add("on");
+    updateGauge();
+  });
+});
+
+var trackEls = Array.from(document.querySelectorAll("input.track, textarea.track"));
+trackEls.forEach(function (el) {
+  el.addEventListener("input", updateGauge);
+});
+
+function updateGauge() {
+  var total = 0;
+  var filled = 0;
+
+  document.querySelectorAll("input.track, textarea.track").forEach(function (el) {
+    total++;
+    if (el.value && el.value.trim().length > 0) filled++;
+  });
+
+  document.querySelectorAll(".stars").forEach(function (g) {
+    total++;
+    if (g.getAttribute("data-value") && parseInt(g.getAttribute("data-value"), 10) > 0) filled++;
+  });
+
+  document.querySelectorAll(".scale").forEach(function (g) {
+    total++;
+    if (g.getAttribute("data-value")) filled++;
+  });
+
+  total++;
+  if (document.querySelectorAll(".chip.on").length > 0) filled++;
+
+  total++;
+  if (document.querySelector(".mood-btn.on")) filled++;
+
+  var pct = total ? Math.round((filled / total) * 100) : 0;
+  document.getElementById("gauge-fill").style.width = pct + "%";
+
+  var msg = document.getElementById("gauge-msg");
+  if (pct === 0) msg.textContent = "시작해볼까요?";
+  else if (pct < 50) msg.textContent = "좋아요, 계속 채워봐요!";
+  else if (pct < 100) msg.textContent = "거의 다 왔어요!";
+  else msg.textContent = "오늘 하루 최고예요!";
+
+  if (!suppressSave) scheduleAutosave();
+}
+
+var canvas = document.getElementById("draw-canvas");
+var ctx = canvas.getContext("2d");
+var drawing = false;
+var lastX = 0, lastY = 0;
+
+function resizeCanvas() {
+  var rect = canvas.getBoundingClientRect();
+  var ratio = window.devicePixelRatio || 1;
+  canvas.width = rect.width * ratio;
+  canvas.height = rect.height * ratio;
+  ctx.scale(ratio, ratio);
+  ctx.strokeStyle = "#e07a5f";
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+}
+window.addEventListener("resize", function () {
+  var data = canvas.toDataURL();
+  resizeCanvas();
+  var img = new Image();
+  img.onload = function () { ctx.drawImage(img, 0, 0, canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height); };
+  img.src = data;
+});
+resizeCanvas();
+
+function getPos(e) {
+  var rect = canvas.getBoundingClientRect();
+  var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  var clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function startDraw(e) {
+  drawing = true;
+  var pos = getPos(e);
+  lastX = pos.x; lastY = pos.y;
+  e.preventDefault();
+}
+function moveDraw(e) {
+  if (!drawing) return;
+  var pos = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(lastX, lastY);
+  ctx.lineTo(pos.x, pos.y);
+  ctx.stroke();
+  lastX = pos.x; lastY = pos.y;
+  e.preventDefault();
+}
+function endDraw() { drawing = false; if (!suppressSave) scheduleAutosave(); }
+
+canvas.addEventListener("mousedown", startDraw);
+canvas.addEventListener("mousemove", moveDraw);
+canvas.addEventListener("mouseup", endDraw);
+canvas.addEventListener("mouseleave", endDraw);
+canvas.addEventListener("touchstart", startDraw);
+canvas.addEventListener("touchmove", moveDraw);
+canvas.addEventListener("touchend", endDraw);
+
+document.getElementById("clear-canvas").addEventListener("click", function () {
+  var rect = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+});
+
+document.getElementById("print-btn").addEventListener("click", function () {
+  window.print();
+});
+
+document.getElementById("reset-btn").addEventListener("click", function () {
+  if (!confirm("\uc624\ub298 \uae30\ub85d\uc744 \ubaa8\ub450 \uc9c0\uc6b0\uace0 \uc774 \ub0a0\uc9dc\uc758 \uc800\uc7a5\ub41c \ub0b4\uc6a9\ub3c4 \uc0ad\uc81c\ud560\uae4c\uc694?")) return;
+  document.getElementById("f-name").value = "";
+  suppressSave = true;
+  applyState(null);
+  suppressSave = false;
+  if (currentDate) localStorage.removeItem(storageKey(currentDate));
+});
+
+/* ---------- \ub0a0\uc9dc\ubcc4 \uae30\ub85d \uc800\uc7a5/\ubd88\ub7ec\uc624\uae30 ---------- */
+
+var suppressSave = false;
+var saveTimer = null;
+var currentDate = null;
+var STORAGE_PREFIX = "spiritPlanner:";
+var MOOD_EMOJI = { "\ub9d1\uc74c": "\u2600\ufe0f", "\ud750\ub9bc": "\u2601\ufe0f", "\ube44": "\ud83c\udf27\ufe0f" };
+var WEEKDAYS_KR = ["\uc77c\uc694\uc77c", "\uc6d4\uc694\uc77c", "\ud654\uc694\uc77c", "\uc218\uc694\uc77c", "\ubaa9\uc694\uc77c", "\uae08\uc694\uc77c", "\ud1a0\uc694\uc77c"];
+
+function storageKey(dateStr) { return STORAGE_PREFIX + dateStr; }
+
+function todayLocalStr() {
+  var d = new Date();
+  var m = ("0" + (d.getMonth() + 1)).slice(-2);
+  var day = ("0" + d.getDate()).slice(-2);
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+
+function formatDateDisplay(dateStr) {
+  if (!dateStr) return "";
+  var parts = dateStr.split("-");
+  var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+  return (d.getMonth() + 1) + "\uc6d4 " + d.getDate() + "\uc77c \u00b7 " + WEEKDAYS_KR[d.getDay()];
+}
+
+function getState() {
+  var moodBtn = document.querySelector(".mood-btn.on");
+  return {
+    name: document.getElementById("f-name").value,
+    tracks: trackEls.map(function (el) { return el.value; }),
+    stars: Array.from(document.querySelectorAll(".stars")).map(function (g) { return g.getAttribute("data-value") || ""; }),
+    scales: Array.from(document.querySelectorAll(".scale")).map(function (g) { return g.getAttribute("data-value") || ""; }),
+    chips: Array.from(document.querySelectorAll(".chip")).map(function (c) { return c.classList.contains("on"); }),
+    mood: moodBtn ? moodBtn.getAttribute("data-m") : "",
+    drawing: canvas.toDataURL(),
+    savedAt: Date.now()
+  };
+}
+
+function applyState(data) {
+  trackEls.forEach(function (el, i) {
+    el.value = (data && data.tracks && data.tracks[i]) ? data.tracks[i] : "";
+  });
+  document.querySelectorAll(".stars").forEach(function (g, i) {
+    var v = (data && data.stars && data.stars[i]) ? parseInt(data.stars[i], 10) : 0;
+    if (v > 0) g.setAttribute("data-value", v); else g.removeAttribute("data-value");
+    g.querySelectorAll(".star").forEach(function (s) {
+      var sv = parseInt(s.getAttribute("data-v"), 10);
+      if (sv <= v) { s.classList.add("on"); s.textContent = "\u2605"; }
+      else { s.classList.remove("on"); s.textContent = "\u2606"; }
+    });
+  });
+  document.querySelectorAll(".scale").forEach(function (g, i) {
+    var v = (data && data.scales) ? (data.scales[i] || "") : "";
+    if (v) g.setAttribute("data-value", v); else g.removeAttribute("data-value");
+    g.querySelectorAll(".num-btn").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-v") === v);
+    });
+  });
+  document.querySelectorAll(".chip").forEach(function (c, i) {
+    c.classList.toggle("on", !!(data && data.chips && data.chips[i]));
+  });
+  document.querySelectorAll(".mood-btn").forEach(function (b) {
+    b.classList.toggle("on", !!(data && data.mood && b.getAttribute("data-m") === data.mood));
+  });
+  var rect = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  if (data && data.drawing) {
+    var img = new Image();
+    img.onload = function () { ctx.drawImage(img, 0, 0, rect.width, rect.height); };
+    img.src = data.drawing;
+  }
+  if (data && typeof data.name === "string") {
+    document.getElementById("f-name").value = data.name;
+  }
+  updateGauge();
+}
+
+function saveCurrent(dateStr) {
+  dateStr = dateStr || currentDate;
+  if (!dateStr) return;
+  localStorage.setItem(storageKey(dateStr), JSON.stringify(getState()));
+}
+
+function scheduleAutosave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function () { saveCurrent(currentDate); }, 500);
+}
+
+function loadDate(dateStr) {
+  var raw = localStorage.getItem(storageKey(dateStr));
+  var data = raw ? JSON.parse(raw) : null;
+  suppressSave = true;
+  applyState(data);
+  suppressSave = false;
+  document.getElementById("f-date-display").textContent = formatDateDisplay(dateStr);
+  currentDate = dateStr;
+}
+
+document.getElementById("f-date").addEventListener("change", function () {
+  var newDate = this.value;
+  if (!newDate) return;
+  if (currentDate && currentDate !== newDate) saveCurrent(currentDate);
+  loadDate(newDate);
+});
+
+window.addEventListener("beforeunload", function () {
+  if (currentDate) saveCurrent(currentDate);
+});
+
+function getAllRecordDates() {
+  var dates = [];
+  for (var i = 0; i < localStorage.length; i++) {
+    var k = localStorage.key(i);
+    if (k && k.indexOf(STORAGE_PREFIX) === 0) dates.push(k.slice(STORAGE_PREFIX.length));
+  }
+  dates.sort();
+  dates.reverse();
+  return dates;
+}
+
+function computeCompleteness(data) {
+  if (!data) return 0;
+  var total = 0, filled = 0;
+  (data.tracks || []).forEach(function (v) { total++; if (v && v.trim().length > 0) filled++; });
+  (data.stars || []).forEach(function (v) { total++; if (v && parseInt(v, 10) > 0) filled++; });
+  (data.scales || []).forEach(function (v) { total++; if (v) filled++; });
+  total++; if ((data.chips || []).some(function (c) { return c; })) filled++;
+  total++; if (data.mood) filled++;
+  return total ? Math.round((filled / total) * 100) : 0;
+}
+
+function renderRecordList() {
+  var container = document.getElementById("record-list");
+  var dates = getAllRecordDates();
+  if (dates.length === 0) {
+    container.innerHTML = '<div class="foot-note">\uc544\uc9c1 \uc800\uc7a5\ub41c \uae30\ub85d\uc774 \uc5c6\uc5b4\uc694.</div>';
+    return;
+  }
+  container.innerHTML = "";
+  dates.forEach(function (dateStr) {
+    var raw = localStorage.getItem(storageKey(dateStr));
+    var data = raw ? JSON.parse(raw) : null;
+    var pct = computeCompleteness(data);
+    var row = document.createElement("div");
+    row.className = "record-row";
+    row.innerHTML =
+      '<div class="record-date">' + formatDateDisplay(dateStr) + (data && data.name ? " \u00b7 " + data.name : "") + '</div>' +
+      '<div class="record-meta">' + (data && data.mood ? (MOOD_EMOJI[data.mood] || "") : "") + " " + pct + "%</div>" +
+      '<div class="record-actions">' +
+        '<button type="button" class="open-record" data-date="' + dateStr + '">\uc5f4\uae30</button>' +
+        '<button type="button" class="del-record del" data-date="' + dateStr + '">\uc0ad\uc81c</button>' +
+      '</div>';
+    container.appendChild(row);
+  });
+  container.querySelectorAll(".open-record").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var d = btn.getAttribute("data-date");
+      if (currentDate && currentDate !== d) saveCurrent(currentDate);
+      document.getElementById("f-date").value = d;
+      loadDate(d);
+      closeOverlay();
+    });
+  });
+  container.querySelectorAll(".del-record").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var d = btn.getAttribute("data-date");
+      if (!confirm(formatDateDisplay(d) + " \uae30\ub85d\uc744 \uc0ad\uc81c\ud560\uae4c\uc694?")) return;
+      localStorage.removeItem(storageKey(d));
+      if (d === currentDate) {
+        suppressSave = true;
+        applyState(null);
+        suppressSave = false;
+      }
+      renderRecordList();
+    });
+  });
+}
+
+function openOverlay() { renderRecordList(); document.getElementById("record-overlay").classList.add("show"); }
+function closeOverlay() { document.getElementById("record-overlay").classList.remove("show"); }
+
+document.getElementById("list-btn").addEventListener("click", openOverlay);
+document.getElementById("close-overlay").addEventListener("click", closeOverlay);
+document.getElementById("record-overlay").addEventListener("click", function (e) {
+  if (e.target.id === "record-overlay") closeOverlay();
+});
+
+document.getElementById("f-date").value = todayLocalStr();
+loadDate(todayLocalStr());
+</script>
+</body>
+</html>
